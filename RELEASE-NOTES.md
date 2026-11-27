@@ -2,6 +2,8 @@
 
 ## v1.13.0dev — [unreleased]
 
+- `nf-test-expert`: new `Reference: directory inputs from archives`. A directory input shipped as a `.tar.gz` (a database or a taxdump) is unpacked in `setup` with `extract()` from `nft-compress`, not passed as a tarball, untarred by the module, or unpacked by a setup `UNTAR`. `extract()` keeps the tests free of a module dependency, so a change to `untar` no longer re-runs or re-snapshots them. `params.modules_testdata_base_path` is null in `setup` Groovy, so the test copies the env var and default from `tests/config/nf-test.config`. The review script flagged that line as a hardcoded URL in nf-core/modules#13908 and #13909, and both reviewers overturned it
+
 ## v1.12.0 — [2026/11/06]
 
 Fixes from a second, external review of nf-core/modules#13618 and #13619:

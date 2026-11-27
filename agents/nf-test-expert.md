@@ -218,6 +218,25 @@ Put a `setup` block inside the `test(...)` that needs it. A file-level `setup` r
 
 Cannot `run()` the same process being tested in a setup block — Nextflow throws "A process named 'X' is already defined". Use static test data files instead.
 
+## Reference: directory inputs from archives
+
+test-datasets cannot serve a directory over HTTP, so a directory input (a database, a taxdump, a run folder) ships as a `.tar.gz`. Never pass the tarball to a `path` input that expects a directory, and never make the module untar it. Unpack it in the test's `setup` with `extract()` from the `nft-compress` plugin, which `nf-test.config` loads. It runs in nf-test itself, with no extra process or container:
+
+```groovy
+def taxdump
+setup {
+    // params.modules_testdata_base_path is null outside the process string, so use the same env var and default as tests/config/nf-test.config
+    def modules_testdata_base_path = System.getenv('NXF_MODULES_TESTDATA_BASE') ?: 'https://raw.githubusercontent.com/nf-core/test-datasets/modules/data/'
+    taxdump = extract(modules_testdata_base_path + 'genomics/prokaryotes/metagenome/taxonomy/taxdump/taxdump.tar.gz').resolve('taxdump')
+}
+...
+input[1] = [ [ id:'taxdump' ], file('${taxdump}') ]
+```
+
+- `setup` code outside a `run(...) { process { """...""" } }` string is plain Groovy run by nf-test, which does not see the params set in `tests/config/nf-test.config`, so `params.modules_testdata_base_path` is null there. Copy the config's env var and default exactly, with the comment above; this is not a hardcoded URL.
+- `.resolve('<dir>')` steps into the archive's top-level folder; check the tarball's layout first.
+- Always prefer `extract()` over a setup `UNTAR` (or any other module run only to unpack data). A setup module is a test dependency: its tags make every change to `untar` re-run this module's tests, and an `untar` version bump can change this module's snapshot. `extract()` keeps that dependency out.
+
 ## Reference: callers
 
 From the modules repo root, pass the changed component's `main.nf` (module or subworkflow; `samtools/sort` is the example):
